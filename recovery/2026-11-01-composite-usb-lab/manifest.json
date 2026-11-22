@@ -1,0 +1,144 @@
+{
+  "source_branch": "feat/usb-composite-controller",
+  "source_commit": "7f96f9caee",
+  "source_date": "2026-11-01",
+  "archived_on": "2026-11-22",
+  "file_count": 27,
+  "files": [
+    {
+      "path": "homebrew/psp-bulk-prototype/pdb2_wire.c",
+      "sha256": "c134ddd210f941962528f2936ac123e0203d79106fc429ef9bd29c0dfd4e7376",
+      "size": 3531
+    },
+    {
+      "path": "homebrew/psp-bulk-prototype/pdb2_wire.h",
+      "sha256": "acfca2385499ccdad99a880b539e8f1645ba417d1dd529d21676cf60f5163dc6",
+      "size": 1496
+    },
+    {
+      "path": "psp_bulk_protocol.py",
+      "sha256": "9286bccda50372a6822c000c05c25296ec27b364596579fabda484c29529c271",
+      "size": 11705
+    },
+    {
+      "path": "homebrew/composite-readonly/Makefile",
+      "sha256": "5a7774264794473b7a260300f1cd6280a26d000d67db81e5d5346122ea23b5fb",
+      "size": 424
+    },
+    {
+      "path": "homebrew/composite-readonly/Makefile.app",
+      "sha256": "e876e89d6b5dc93ebc70f87012abf842f0575fa45b2ad4e2a773bf77fad2353d",
+      "size": 282
+    },
+    {
+      "path": "homebrew/composite-readonly/app.c",
+      "sha256": "4ad3b92bc8c1166fca7a87ddc2ff2a90515c0e02ae4b3e837eeb138551bbd4a6",
+      "size": 4099
+    },
+    {
+      "path": "homebrew/composite-readonly/build-wsl.sh",
+      "sha256": "d0a369cb1d992d99dd3ea9b70697c9441629cd8043775472f4cbfade6e120c78",
+      "size": 2856
+    },
+    {
+      "path": "homebrew/composite-readonly/exports.exp",
+      "sha256": "ab044e5d2bf17f859e86bbe1db8f215682176069b09bfddccef26295769b8cf4",
+      "size": 172
+    },
+    {
+      "path": "homebrew/composite-readonly/generate_identity.py",
+      "sha256": "1738a984dc07e8b053f1ce3e8400b17a7ac6caca58163d3a1edb973a2e4a6a4e",
+      "size": 1015
+    },
+    {
+      "path": "homebrew/composite-readonly/native_fixture.c",
+      "sha256": "1995a30494a3c265d022b4a51697e71ed651b9e83ae62262bd2034cfd1b8df69",
+      "size": 2619
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_common.h",
+      "sha256": "d9258b4c67359807d7abb18a485b0bef5d88913162b4e6ec96349480f22b6a19",
+      "size": 1502
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_descriptors.h",
+      "sha256": "bd03d2566946eba54f871d84bf22313021765c4f7b40bcd7a172b7984bcc36c2",
+      "size": 4614
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_driver.c",
+      "sha256": "99a74340206f674e62ffc4a8264ed4581615b5af15f3e7a68ed93ff505aeb138",
+      "size": 16411
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_os_descriptors.c",
+      "sha256": "1e9b07836ead7dc04ab93c01e00455c4ac3fd6ddb730398de4b305f23c1c02c0",
+      "size": 2470
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_os_descriptors.h",
+      "sha256": "b0794581d8c351cb208d8ca3f1d4a049d2ce9061a1b1e83d8fc729e61a02e5d8",
+      "size": 810
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_psp_fs.c",
+      "sha256": "a18561f7fa8799a80e388a532ac1b28077e965b39475923607cc87a63f3466e5",
+      "size": 3940
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_psp_fs.h",
+      "sha256": "0c1f067fe915ff895741fa6f4127b14e086641bf3c375933671e86999af85498",
+      "size": 164
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_service.c",
+      "sha256": "226de1556266aaecdaf5303f61218b4dc19e9c3fb5529cb3f53728f7412fc2a1",
+      "size": 6383
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_service.h",
+      "sha256": "68ea25bf749d721c93b9f971c7081a8aa4213b7a9aaf66f6a7f1d1506cc7a3f0",
+      "size": 1137
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_sha256.c",
+      "sha256": "da38c3110e51537677546a80fbce18300b3449a4aac6cc2b96c632e6351df734",
+      "size": 2810
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_sha256.h",
+      "sha256": "db0430bd10088f77c60a0f2ab38851f3c9ce46b1e7274f88c4a910fe1c7401cb",
+      "size": 400
+    },
+    {
+      "path": "homebrew/composite-readonly/pdc_text.h",
+      "sha256": "db58e4114d54acee5bdfc23c6fd74bd466aba9f9b540d3a6ecbf45bb5f38cb85",
+      "size": 1084
+    },
+    {
+      "path": "homebrew/composite-readonly/test_native.c",
+      "sha256": "6c326aaac2a0a7d1f7c3ee374573be9a3454158cdd12c3b8190776a29b9c5974",
+      "size": 6380
+    },
+    {
+      "path": "psp_composite_client.py",
+      "sha256": "6eb845e2371478e7d29e57a4ea3364c7bca26e9e4f84ede51a764382b209ab67",
+      "size": 12058
+    },
+    {
+      "path": "psp_winusb_transport.py",
+      "sha256": "b3293f17c8fe9545811c353f0bf001e7797ad457072b59706044f8d24ca9780c",
+      "size": 11675
+    },
+    {
+      "path": "tests/test_psp_composite_client.py",
+      "sha256": "0065994be6cf5090ccf63232ece7daf06298f025866f724206355488abcf22e3",
+      "size": 9623
+    },
+    {
+      "path": "tests/test_psp_composite_native.py",
+      "sha256": "f7d585b914ba7baaa6a0eb59fe476a1f42704aaf6692ec0c2ada7d1b1d7d7f9e",
+      "size": 4254
+    }
+  ]
+}
