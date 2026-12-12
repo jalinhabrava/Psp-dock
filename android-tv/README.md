@@ -17,8 +17,12 @@ Spanish selected from the system language. Games are imported through the
 Android document picker into private storage. ISO, CSO, CHD and PBP containers
 are checked for signature, size and available space; the copy is hashed while
 reading and then completely reread before publishing it to the library.
-Imports can be cancelled, and an existing corrupt destination is not silently
-replaced. Source documents are opened for reading only.
+The signature is checked before any temporary game data is written, including
+when the provider cannot supply a size. An invalid ISO stops after at most
+32,774 bytes; CSO and PBP need four bytes and CHD needs eight. A stream longer
+than its declared size stops after one extra byte. Valid games still undergo
+the full on-disk verification. Imports can be cancelled, and an existing
+corrupt destination is not silently replaced. Source documents are opened for reading only.
 
 ## Optional PSP controller preview
 

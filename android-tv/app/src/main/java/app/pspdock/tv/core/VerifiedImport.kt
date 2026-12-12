@@ -28,6 +28,8 @@ object VerifiedImport {
     ): Result {
         val extension = GameFormat.extension(name)
         require(expectedSize == null || expectedSize in 1..MAX_BYTES) { "Tamaño de juego no admitido." }
+        val prefix = GameFormat.signatureEnd(extension)
+        require(expectedSize == null || expectedSize >= prefix) { "El archivo recibido está vacío o incompleto." }
         require(directory.isDirectory || directory.mkdirs()) { "No se puede abrir la biblioteca local." }
         if (expectedSize != null) require(availableBytes() >= expectedSize + FREE_RESERVE) {
             "No hay espacio suficiente para importar el juego."
@@ -35,41 +37,56 @@ object VerifiedImport {
         val temporary = File(directory, ".import-" + UUID.randomUUID() + ".part")
         var total = 0L
         val digest = MessageDigest.getInstance("SHA-256")
-        val header = java.io.ByteArrayOutputStream(65536)
         fun checkCancelled() {
             if (cancelled() || Thread.currentThread().isInterrupted) {
                 throw InterruptedIOException("Importación cancelada.")
             }
         }
+        val chunk = ByteArray(256 * 1024)
+        fun readSome(offset: Int, length: Int): Int {
+            repeat(16) {
+                checkCancelled()
+                val count = source.read(chunk, offset, length)
+                if (count != 0) return count
+            }
+            throw IllegalArgumentException("El proveedor no entrega datos.")
+        }
+        // Providers may stream a multi-gigabyte file without reporting its size.
+        // Read only through the signature before touching disk. Keep the prefix
+        // in the first chunk so unseekable SAF streams never need a second pass.
+        var filled = 0
+        while (filled < prefix) {
+            val count = readSome(filled, prefix - filled)
+            require(count > 0) { "El archivo recibido está vacío o incompleto." }
+            filled += count
+        }
+        require(GameFormat.validates(extension, chunk)) {
+            "El contenido no corresponde al formato de juego seleccionado."
+        }
+        checkCancelled()
         try {
             FileOutputStream(temporary).use { output ->
-                val chunk = ByteArray(256 * 1024)
-                var emptyReads = 0
-                while (true) {
+                var count = filled
+                while (count > 0) {
                     checkCancelled()
-                    val count = source.read(chunk)
-                    if (count < 0) break
-                    if (count == 0) {
-                        require(++emptyReads < 16) { "El proveedor no entrega datos." }
-                        continue
-                    }
-                    emptyReads = 0
                     require(total <= MAX_BYTES - count) { "El archivo supera el límite de importación." }
+                    require(expectedSize == null || total <= expectedSize - count) {
+                        "El archivo supera el tamaño indicado por el proveedor."
+                    }
                     require(availableBytes() >= count + FREE_RESERVE) { "El dispositivo se está quedando sin espacio." }
                     output.write(chunk, 0, count)
                     digest.update(chunk, 0, count)
-                    if (header.size() < 65536) header.write(chunk, 0, minOf(count, 65536 - header.size()))
                     total += count
                     progress(total, Stage.COPYING)
+                    // At most one byte beyond the limit is needed to distinguish EOF from overflow.
+                    val remaining = (expectedSize ?: MAX_BYTES) - total
+                    count = readSome(0, minOf(chunk.size.toLong(), remaining + 1).toInt())
                 }
                 output.fd.sync()
             }
             checkCancelled()
             require(total > 0 && (expectedSize == null || total == expectedSize)) {
                 "El archivo recibido está vacío o incompleto."
-            }
-            require(GameFormat.validates(extension, header.toByteArray())) {
-                "El contenido no corresponde al formato de juego seleccionado."
             }
             val hash = digest.digest().toHex()
             progress(total, Stage.VERIFYING)

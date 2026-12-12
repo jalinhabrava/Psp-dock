@@ -69,4 +69,68 @@ class VerifiedImportTest {
         assertEquals("corrupt", existing.readText())
         assertEquals(1, folder.listFiles()!!.size)
     }
+
+    @Test fun wrongSignaturesStopBeforeAnyCopyEvenWithoutSize() {
+        for ((extension, limit) in mapOf("iso" to 32774, "cso" to 4, "pbp" to 4, "chd" to 8)) {
+            val folder = temporary.newFolder()
+            val bytes = ByteArray(600000)
+            val source = ByteArrayInputStream(bytes)
+            try {
+                VerifiedImport.copy(source, folder, "invalid.$extension", null, { false },
+                    { error("unexpected write attempt") }) { _, _ -> fail("unexpected progress") }
+                fail("Expected rejection")
+            } catch (_: IllegalArgumentException) { }
+            assertEquals(limit, bytes.size - source.available())
+            assertEquals(0, folder.listFiles()!!.size)
+        }
+    }
+
+    @Test fun shortReadsPreserveTheEntireIsoIncludingItsSignature() {
+        val bytes = ByteArray(540000) { (it % 251).toByte() }
+        "CD001".toByteArray().copyInto(bytes, 32769)
+        val folder = temporary.newFolder()
+        val source = object : ByteArrayInputStream(bytes) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int =
+                super.read(b, off, minOf(len, 8193)) // Signature spans two reads.
+        }
+        val result = VerifiedImport.copy(source, folder, "source.iso", null, { false },
+            { Long.MAX_VALUE }) { _, _ -> }
+        assertArrayEquals(bytes, File(folder, result.id).readBytes())
+    }
+
+    @Test fun cancellationOrProviderStallWhileReadingSignatureLeavesNothing() {
+        for (cancel in listOf(false, true)) {
+            val folder = temporary.newFolder()
+            var reads = 0
+            val source = object : ByteArrayInputStream(game()) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    ++reads
+                    return if (cancel) super.read(b, off, 1) else 0
+                }
+            }
+            try {
+                VerifiedImport.copy(source, folder, "short.cso", null, { cancel && reads > 0 },
+                    { Long.MAX_VALUE }) { _, _ -> fail("unexpected progress") }
+                fail("Expected rejection")
+            } catch (_: InterruptedIOException) { assertTrue(cancel) }
+            catch (_: IllegalArgumentException) { assertFalse(cancel) }
+            assertEquals(if (cancel) 1 else 16, reads)
+            assertEquals(0, folder.listFiles()!!.size)
+        }
+    }
+
+    @Test fun stopsWhenTheProviderExceedsItsDeclaredLength() {
+        val folder = temporary.newFolder()
+        val bytes = game()
+        val source = ByteArrayInputStream(bytes)
+        var published = 0L
+        try {
+            VerifiedImport.copy(source, folder, "short.cso", 32L, { false },
+                { Long.MAX_VALUE }) { bytes, _ -> published = bytes }
+            fail("Expected rejection")
+        } catch (_: IllegalArgumentException) { }
+        assertEquals(33, bytes.size - source.available())
+        assertTrue(published <= 32L)
+        assertEquals(0, folder.listFiles()!!.size)
+    }
 }
