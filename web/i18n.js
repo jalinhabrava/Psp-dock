@@ -3,6 +3,13 @@
 (() => {
   const STORAGE_KEY = 'psp-dock-language';
   const translations = {
+    'Linux está comprobando los dispositivos USB.':'Linux is checking USB devices.',
+    'PSP detectada. Comprobando el montaje de la Memory Stick en Linux.':'PSP detected. Checking the Memory Stick mount on Linux.',
+    'Linux está terminando la conexión con la PSP. Mantén el cable conectado.':'Linux is closing the PSP connection. Keep the cable connected.',
+    'La sesión empezará cuando Linux termine de comprobar la conexión.':'Your session will start once Linux finishes checking the connection.',
+    'Esperando a que Linux libere el dispositivo':'Waiting for Linux to release the device',
+    'PSP encontrada. Esperando su Memory Stick.':'PSP found. Waiting for the Memory Stick.',
+    'Mantén la PSP conectada. Comprueba en el gestor de archivos que la Memory Stick esté montada con permiso de escritura.':'Keep the PSP connected. In your file manager, check that the Memory Stick is mounted with write access.',
     'Jugar en Linux':'Play on Linux',
     'Emuladores retro de Linux':'Linux retro emulators',
     'Instalación gestionada por tu distribución':'Installation managed by your distribution',

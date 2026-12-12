@@ -1521,14 +1521,15 @@ async function pollNativePspInput() {
 // ===================================================================
 // ==== inicio del modelo de conexión puro ====
 function dockLinkView(state) {
+  const linux = state?.host_platform === 'linux';
   const raw = state?.product_flow?.connection;
   const hasStatus = raw !== null && typeof raw === 'object';
   const stages = {
     waiting: ['Bienvenido a PSP Dock', 'Conecta tu PSP', 'Conecta tu PSP y abre PSP Dock en la consola para empezar.'],
-    searching: ['Buscando tu PSP', 'COMPROBANDO LA CONEXIÓN', 'Windows está comprobando los dispositivos USB.'],
+    searching: ['Buscando tu PSP', 'COMPROBANDO LA CONEXIÓN', (linux ? 'Linux está comprobando los dispositivos USB.' : 'Windows está comprobando los dispositivos USB.')],
     identifying: ['Identificando tu PSP', 'PSP detectada', 'Estamos comprobando la conexión con PSP Dock. Mantén el cable conectado.'],
-    waiting_storage: ['Preparando la Memory Stick', 'Esperando acceso a tu biblioteca', 'La PSP está detectada. Windows está preparando el acceso a la Memory Stick.'],
-    closing: ['Cerrando la conexión con la PSP', 'Finalizando la sesión', 'Windows está terminando la conexión con la PSP. Mantén el cable conectado.'],
+    waiting_storage: ['Preparando la Memory Stick', 'Esperando acceso a tu biblioteca', (linux ? 'PSP detectada. Comprobando el montaje de la Memory Stick en Linux.' : 'La PSP está detectada. Windows está preparando el acceso a la Memory Stick.')],
+    closing: ['Cerrando la conexión con la PSP', 'Finalizando la sesión', (linux ? 'Linux está terminando la conexión con la PSP. Mantén el cable conectado.' : 'Windows está terminando la conexión con la PSP. Mantén el cable conectado.')],
     verified: ['PSP conectada', 'Conexión comprobada', 'Preparando tu sesión en este PC.'],
     blocked: ['No se pudo completar la conexión', 'La conexión necesita atención', 'La PSP todavía no está lista para iniciar la sesión.'],
   };
@@ -1547,7 +1548,7 @@ function dockLinkView(state) {
     pending: hasStatus && ['searching', 'identifying', 'waiting_storage', 'closing', 'blocked'].includes(phase) || !!fallbackError && !hasStatus,
   };
 }
-function dockProgressView(flow, phase) {
+function dockProgressView(flow, phase, linux = false) {
   const raw = flow.progress || {};
   const permitted = {
     inventory: ['inventory'], syncing_in: ['inventory', 'saves', 'games', 'verifying'],
@@ -1560,7 +1561,7 @@ function dockProgressView(flow, phase) {
     entering_controller: 'Preparando el mando', waiting_storage_copy: 'Preparando el acceso al juego',
     copying_game: 'Preparando la copia del juego', returning_to_controller: 'Volviendo al modo mando',
     waiting_storage_return: 'Preparando tus guardados para la PSP', syncing_out: 'Comparando los guardados que han cambiado',
-    finalizing: 'Esperando la liberación del dispositivo por Windows',
+    finalizing: (linux ? 'Esperando a que Linux libere el dispositivo' : 'Esperando la liberación del dispositivo por Windows'),
   };
   const current = raw.active === true && typeof raw.operation_id === 'string' && !!raw.operation_id.trim() &&
     (permitted[phase] || []).includes(raw.stage);
@@ -1611,7 +1612,7 @@ function dockProductFlowView(state, options = {}) {
   const offerId = typeof flow.offer_id === 'string' ? flow.offer_id : '';
   const count = (key) => Number.isSafeInteger(flow.counts?.[key]) && flow.counts[key] >= 0 ? flow.counts[key] : null;
   const rememberedChoice = ['all','saves','games','none'].includes(flow.remembered_choice) ? flow.remembered_choice : 'none';
-  const progress = dockProgressView(flow, phase);
+  const progress = dockProgressView(flow, phase, state?.host_platform === 'linux');
   const copying = ['syncing_in', 'copying_game', 'syncing_out'].includes(phase);
   const automatic = flow.capabilities?.automatic_transition === true;
   const canceling = flow.purpose === 'cancel';
@@ -1749,7 +1750,7 @@ function dockConnectionView(state, options = {}) {
     title: kind === 'closed' ? 'Hasta la próxima' : partial ? link.title : kind === 'offline' ? 'Esperando a la aplicación' : 'Bienvenido a PSP Dock',
     intro: kind === 'closed' ? 'Tus datos se conservan en el PC.' : kind === 'closing' ?
       'La PSP estará lista para volver a su menú cuando termine el cierre.' : partial ?
-      'La sesión empezará cuando Windows termine de comprobar la conexión.' : 'Abre Dock en la consola para preparar tu sesión.',
+      (current.host_platform === 'linux' ? 'La sesión empezará cuando Linux termine de comprobar la conexión.' : 'La sesión empezará cuando Windows termine de comprobar la conexión.') : 'Abre Dock en la consola para preparar tu sesión.',
     hint: partial ? link.hint : '', diagnostics: partial ? link.diagnostics : '',
     working: kind === 'loading' || partial && link.working,
     showSteps: !partial && !['closed', 'offline'].includes(kind),

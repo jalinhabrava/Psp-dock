@@ -525,12 +525,15 @@ class NativeDockTransport:
                  change_phase=request_phase, begin=request_begin,
                  progress=request_progress, eject=eject_bound_parent,
                  diagnostics=None, shutdown_path=None, shutdown=None,
-                 hid_identity=hid_instance, same_root=None):
+                 hid_identity=hid_instance, same_root=None,
+                 storage_hint='Mantén la PSP conectada mientras Windows prepara el almacenamiento.',
+                 storage_missing='Windows no ha publicado una unidad verificable.'):
         from psp_dock.devices.native_shutdown import NativeShutdown
         self._probe, self._identify, self._parent = probe, identify_storage, parent_of
         self._serial, self._change_phase, self._eject = serial_of, change_phase, eject
         self._begin, self._progress = begin, progress
         self._hid_identity = hid_identity
+        self._storage_hint, self._storage_missing = storage_hint, storage_missing
         self._same_root = same_root or (lambda a, b: str(a).rstrip('\\/').casefold() == str(b).rstrip('\\/').casefold())
         self.diagnostics = diagnostics
         self._link = None
@@ -597,10 +600,10 @@ class NativeDockTransport:
                     failures.append(f'{drive}: el padre del disco no coincide con el mando.')
             if len(matches) != 1:
                 detail = ('No hay una única Memory Stick Sony vinculada al mismo padre USB.' +
-                          (' ' + ' | '.join(failures) if failures else ' Windows no ha publicado una unidad verificable.'))
+                          (' ' + (' | '.join(failures) if failures else self._storage_missing)))
                 raise NativeDockError(detail, connection_phase='waiting_storage',
                                       message='PSP encontrada. Esperando su Memory Stick.',
-                                      hint='Mantén la PSP conectada mientras Windows prepara el almacenamiento.')
+                                      hint=self._storage_hint)
             storage, parent = matches[0]
         observation = {
             'session_id': status['session'], 'volume_serial': storage.volume_serial,

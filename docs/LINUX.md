@@ -60,6 +60,13 @@ Snap, AppImage, Wine, scripts de lanzamiento y SDL3 no están cubiertos por
 este contrato inicial. El PPSSPP instalado por la distribución debe conservar
 sus recursos y bibliotecas en las rutas que espera su propia compilación.
 
+Si el Dock encuentra la PSP pero espera la Memory Stick, comprueba en el
+gestor de archivos que esté montada en modo lectura/escritura. El Dock no
+monta discos automáticamente. En cada sondeo comprueba la identidad del
+disco antes y después de recorrer los UUID FAT, sin guardar una identidad
+entre sondeos. Si cambia el montaje, el nodo de bloque o su nombre durante
+la consulta, no se acepta ese resultado.
+
 La biblioteca no puede estar en la PSP, otro disco USB, un montaje de red,
 un volumen de sólo lectura, un enlace de directorio ni una cadena de discos
 virtuales que el host no pueda verificar. En Btrfs se comprueban todos los

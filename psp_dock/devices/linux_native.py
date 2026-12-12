@@ -45,6 +45,7 @@ class Mount:
     options: frozenset[str]
     filesystem: str
     source: str
+    mount_id: str
 
 
 def parse_mountinfo(text: str) -> list[Mount]:
@@ -52,11 +53,12 @@ def parse_mountinfo(text: str) -> list[Mount]:
     for line in text.splitlines():
         left, sep, right = line.partition(' - ')
         fields, extra = left.split(), right.split()
-        if not sep or len(fields) < 6 or len(extra) < 3 or not re.fullmatch(r'\d+:\d+', fields[2]):
+        if (not sep or len(fields) < 6 or len(extra) < 3 or not fields[0].isdecimal()
+                or not re.fullmatch(r'\d+:\d+', fields[2])):
             raise NativeDockError('La tabla de montajes Linux no se puede verificar.')
         result.append(Mount(fields[2], unescape_mount(fields[3]),
                             unescape_mount(fields[4]), frozenset(fields[5].split(',')),
-                            extra[0], unescape_mount(extra[1])))
+                            extra[0], unescape_mount(extra[1]), fields[0]))
     return result
 
 
@@ -101,7 +103,9 @@ class LinuxSystem:
         return node
 
     def block_device(self, mount: Mount) -> Path:
-        node = self.block_node(mount)
+        return self._device_for_block(self.block_node(mount))
+
+    def _device_for_block(self, node: Path) -> Path:
         values = dict(line.split('=', 1) for line in (node / 'uevent').read_text().splitlines() if '=' in line)
         name = values.get('DEVNAME', '')
         if not re.fullmatch(r'[A-Za-z0-9_-]+', name):
@@ -125,7 +129,13 @@ class LinuxSystem:
 
     def serial_of(self, root) -> str:
         mount = self.matching_mount(root)
-        block = self.block_node(mount)
+        return self._serial_for_mount(mount, self.block_node(mount))
+
+    def _serial_for_mount(self, mount: Mount, block: Path) -> str:
+        # Keep the verified device only for this one traversal. Re-opening
+        # sysfs for every unrelated FAT UUID adds work to each USB poll.
+        initial = block.stat()
+        device = self._device_for_block(block)
         matches = []
         for link in (self.dev / 'disk/by-uuid').glob('*'):
             if not re.fullmatch(r'[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}', link.name) or not link.is_symlink():
@@ -133,12 +143,14 @@ class LinuxSystem:
             target = link.resolve()
             # Resolve udev's UUID symlink against the kernel DEVNAME, not a
             # caller-supplied /dev path from the mount table.
-            if target == self.block_device(mount):
+            if target == device:
                 matches.append(str(int(link.name.replace('-', ''), 16)))
         if len(set(matches)) != 1:
             raise NativeDockError('No se puede verificar el número de serie FAT de la Memory Stick.')
-        # Ensure unplug/replug did not substitute the sysfs block node.
-        if self.block_node(mount) != block:
+        # A remount or replug can reuse the same paths. Revalidate the
+        # mount ID, block identity and DEVNAME before returning the serial.
+        if (self.matching_mount(mount.point) != mount or self.block_node(mount) != block
+                or not os.path.samestat(initial, block.stat()) or self._device_for_block(block) != device):
             raise NativeDockError('El disco cambió durante la identificación.')
         return matches[0]
 
@@ -148,7 +160,8 @@ class LinuxSystem:
         parent = self.parent_of(block)
         if not (Path(mount.point) / 'PSP').is_dir():
             raise NativeDockError('No hay una carpeta PSP en la Memory Stick montada.')
-        identity = PspStorage(mount.point, self.serial_of(root), str(block), parent[1], 'Sony PSP Dock')
+        serial = self._serial_for_mount(mount, block)
+        identity = PspStorage(mount.point, serial, str(block), parent[1], 'Sony PSP Dock')
         return identity, parent[0]
 
     def devices(self) -> list[dict]:
@@ -314,6 +327,8 @@ def create_transport(system=None, *, shutdown_path=None):
     shutdown = LinuxShutdown(shutdown_path, system=system, api_factory=factory)
     return NativeDockTransport(
         shutdown=shutdown,
+        storage_hint='Mantén la PSP conectada. Comprueba en el gestor de archivos que la Memory Stick esté montada con permiso de escritura.',
+        storage_missing='Linux no ha detectado un montaje FAT verificable.',
         probe=lambda: probe_native(api_factory=factory),
         identify_storage=system.identify, parent_of=system.parent_of,
         serial_of=system.serial_of,

@@ -95,6 +95,66 @@ class StorageAndTransportTests(unittest.TestCase):
         self.assertEqual(self.system.parent_of(card.disk_id), self.system.parent_of(self.system.hid_identity(self.fixture.path)))
         self.assertEqual(self.system.devices()[0]['root'], str(self.fixture.card))
 
+    def test_serial_checks_block_twice_not_per_fat_uuid_and_never_caches_between_polls(self):
+        directory = self.fixture.dev / 'disk/by-uuid'
+        for i in range(31):
+            (directory / f'ABCC-{i:04X}').symlink_to(self.fixture.dev / f'sdx{i}')
+        with patch.object(self.system, 'block_node', wraps=self.system.block_node) as block:
+            self.assertEqual(self.system.serial_of(self.fixture.card), str(0xABCD1234))
+            self.assertEqual(block.call_count, 2)
+        (directory / 'ABCD-1234').unlink()
+        (directory / 'DCBA-4321').symlink_to(self.fixture.dev / 'sdz1')
+        self.assertEqual(self.system.serial_of(self.fixture.card), str(0xDCBA4321))
+        (directory / 'CCCC-0001').symlink_to(self.fixture.dev / 'sdz1')
+        with self.assertRaisesRegex(ValueError, 'serie FAT'):
+            self.system.serial_of(self.fixture.card)
+
+    def test_serial_rejects_remount_even_when_device_and_mount_paths_are_reused(self):
+        original = self.system.matching_mount
+        def remount_after_initial_lookup(root):
+            old = original(root)
+            mountinfo = self.fixture.mountinfo
+            mountinfo.write_text(mountinfo.read_text().replace('71 25 ', '72 25 '))
+            return old
+        with patch.object(self.system, 'matching_mount', side_effect=remount_after_initial_lookup):
+            with self.assertRaisesRegex(ValueError, 'disco cambió'):
+                self.system.identify(self.fixture.card)
+        self.assertEqual(self.fixture.commands, [])
+
+    def test_serial_rejects_substituted_block_at_same_path_and_changed_devname(self):
+        original = self.system.block_node
+        def change_during_scan(mount):
+            node = original(mount)
+            if lookup.call_count == 2:
+                node.rename(node.parent / 'previous')
+                node.mkdir()
+                (node / 'uevent').write_text('DEVNAME=sdz1\n')
+            return node
+        with patch.object(self.system, 'block_node', side_effect=change_during_scan) as lookup:
+            with self.assertRaisesRegex(ValueError, 'disco cambió'):
+                self.system.serial_of(self.fixture.card)
+
+        def changed_devname(mount):
+            node = original(mount)
+            if lookup.call_count == 2:
+                (node / 'uevent').write_text('DEVNAME=sdz2\n')
+            return node
+        with patch.object(self.system, 'block_node', side_effect=changed_devname) as lookup:
+            with self.assertRaisesRegex(ValueError, 'disco cambió'):
+                self.system.serial_of(self.fixture.card)
+        self.assertEqual(self.fixture.commands, [])
+
+    def test_missing_storage_gives_linux_mount_guidance_without_touching_usb(self):
+        transport = linux.create_transport(self.system)
+        transport._probe = lambda: self.fixture.device(status())
+        with self.assertRaisesRegex(ValueError, 'montaje FAT'):
+            transport.observe([])
+        info = transport.connection_status()
+        self.assertEqual(info['phase'], 'waiting_storage')
+        self.assertIn('gestor de archivos', info['hint'])
+        self.assertNotIn('Windows', str(info))
+        self.assertEqual(self.fixture.commands, [])
+
     def test_revision_and_descriptor_gate_fail_before_any_device_open(self):
         for value in ('0300', '0301', '0302', '0207'):
             (self.fixture.usb / 'bcdDevice').write_text(value)

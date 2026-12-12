@@ -62,6 +62,8 @@ test('translates prominent screens while preserving arbitrary game titles and UR
   assert.equal(i18n.translate('Mejoras gráficas'), 'Graphics enhancements');
   assert.equal(i18n.translate('Idioma / Language'), 'Language / Idioma');
   assert.equal(i18n.translate('Jugar en Linux'), 'Play on Linux');
+  assert.match(i18n.translate('Mantén la PSP conectada. Comprueba en el gestor de archivos que la Memory Stick esté montada con permiso de escritura.'), /file manager/);
+  assert.equal(i18n.translate('Esperando a que Linux libere el dispositivo'), 'Waiting for Linux to release the device');
   assert.equal(i18n.translate('Carpeta de núcleos RetroArch'), 'RetroArch cores folder');
   assert.equal(i18n.translate('Emuladores retro de Linux'), 'Linux retro emulators');
   assert.equal(i18n.translate('Dariusburst'), 'Dariusburst');

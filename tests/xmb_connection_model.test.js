@@ -35,6 +35,15 @@ const discovering = view({ ...absent, product_flow:{ enabled:false, phase:'waiti
   connection:{phase:'searching', message:'Comprobando dispositivos USB.'} } });
 equal(discovering.kind, 'searching', 'A slow Windows device enumeration is visible immediately');
 equal(discovering.working, true);
+for (const phase of ['searching', 'waiting_storage', 'closing']) {
+  const connecting = { ...absent, product_flow: { enabled: false, phase: 'waiting_psp', connection: { phase } } };
+  const linux = view({ ...connecting, host_platform: 'linux' });
+  assert.match(linux.detail, /Linux/);
+  assert.doesNotMatch(linux.intro, /Windows/);
+  assert.match(view({ ...connecting, host_platform: 'windows' }).detail, /Windows/);
+  equal(linux.canPlay, false);
+}
+assert.match(view({host_platform:'linux', product_flow:{enabled:true, phase:'finalizing'}}).product.progress.label, /Linux/);
 equal(discovering.canPlay, false);
 equal(discovering.title, 'Buscando tu PSP');
 equal(view({ ...absent, games: [{ id: 'cached', availability: 'ready' }], library_source: 'cached_manifest' }).waiting,
